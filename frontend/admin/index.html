@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Golden Pass System Monitor</title>
+  <meta name="description" content="Real-time admin monitoring dashboard for the Golden Pass Multi-Stage FIFO Queue System. Monitor queue depths, throughput, bookings, and run load simulations." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/style.css?v=3" />
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-glyph">⚡</div>
+      <div class="logo-info">
+        <div class="logo-name">GoldenPass</div>
+        <div class="logo-sub">Admin Console</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" id="navOverview" onclick="switchSection('overview',this)">
+        <span class="nav-icon">📊</span><span>Overview</span>
+      </a>
+      <a href="#" class="nav-item" id="navQueues" onclick="switchSection('queues',this)">
+        <span class="nav-icon">🔀</span><span>Queue Stages</span>
+      </a>
+      <a href="#" class="nav-item" id="navBookings" onclick="switchSection('bookings',this)">
+        <span class="nav-icon">🎫</span><span>Live Bookings</span>
+      </a>
+      <a href="#" class="nav-item" id="navSimulator" onclick="switchSection('simulator',this)">
+        <span class="nav-icon">🚀</span><span>Simulator</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="conn-pill" id="sidebarConn">
+        <span class="conn-dot" id="sidebarDot"></span>
+        <span id="sidebarConnText">Connecting…</span>
+      </div>
+      <div class="server-time" id="serverTime">—</div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="main-wrap">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="section-title" id="sectionTitle">System Overview</div>
+        <div class="live-badge">
+          <span class="live-ring"></span>LIVE
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="ctrl-btn danger" id="btnReset" onclick="resetSystem()">⟳ Reset System</button>
+        <a href="http://localhost:8000" target="_blank" class="ctrl-btn">↗ User App</a>
+        <a href="http://localhost:8000/docs" target="_blank" class="ctrl-btn">📋 API Docs</a>
+      </div>
+    </header>
+
+    <!-- Sections -->
+    <div class="content">
+
+      <!-- ══════════════════════════════════════════════════
+           OVERVIEW SECTION
+           ══════════════════════════════════════════════════ -->
+      <section class="section active" id="sectionOverview">
+
+        <!-- KPI Cards -->
+        <div class="kpi-row">
+          <div class="kpi-card kpi-tickets">
+            <div class="kpi-icon">🎫</div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="kpiTicketsLeft">1,000</div>
+              <div class="kpi-label">Tickets Remaining</div>
+            </div>
+            <div class="kpi-progress-wrap">
+              <div class="kpi-progress-bar">
+                <div class="kpi-progress-fill tickets-fill" id="kpiTicketsFill" style="width:0%"></div>
+              </div>
+              <div class="kpi-progress-text" id="kpiTicketsIssued">0 issued</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-arrivals">
+            <div class="kpi-icon">👤</div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="kpiArrivals">0</div>
+              <div class="kpi-label">Total Arrivals</div>
+            </div>
+            <div class="kpi-tag green" id="kpiArrivalRate">—/s</div>
+          </div>
+
+          <div class="kpi-card kpi-processed">
+            <div class="kpi-icon">⚙️</div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="kpiProcessed">0</div>
+              <div class="kpi-label">Processed Through Booking</div>
+            </div>
+            <div class="kpi-tag blue" id="kpiProcessRate">—/s</div>
+          </div>
+
+          <div class="kpi-card kpi-queued">
+            <div class="kpi-icon">⏳</div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="kpiQueued">0</div>
+              <div class="kpi-label">Currently In Queue</div>
+            </div>
+            <div class="kpi-tag green" id="kpiStatus">Active</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="chart-card wide">
+            <div class="chart-header">
+              <div class="chart-title">Queue Depth Over Time</div>
+              <div class="chart-legend">
+                <span class="legend-dot" style="background:#4F8EF7"></span>Stage 1
+                <span class="legend-dot" style="background:#F59E0B"></span>Stage 2
+                <span class="legend-dot" style="background:#F97316"></span>Stage 3
+                <span class="legend-dot" style="background:#10B981"></span>Booked
+              </div>
+            </div>
+            <canvas id="queueDepthChart" height="200"></canvas>
+          </div>
+
+          <div class="chart-card narrow">
+            <div class="chart-header">
+              <div class="chart-title">Ticket Allocation</div>
+            </div>
+            <div class="gauge-wrap">
+              <canvas id="gaugeCanvas" width="200" height="200"></canvas>
+              <div class="gauge-center">
+                <div class="gauge-val" id="gaugeVal">0</div>
+                <div class="gauge-sub">Issued</div>
+              </div>
+            </div>
+            <div class="gauge-legend">
+              <div class="gauge-leg-item">
+                <div class="gl-color" style="background:#10B981"></div>
+                <span id="gaugeIssuedPct">0%</span> Issued
+              </div>
+              <div class="gauge-leg-item">
+                <div class="gl-color" style="background:rgba(255,255,255,0.1)"></div>
+                <span id="gaugeRemPct">100%</span> Remaining
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pipeline + Throughput -->
+        <div class="bottom-row">
+          <div class="pipeline-card">
+            <div class="card-title">Pipeline Flow</div>
+            <div class="pipeline-visual">
+              <div class="pipe-stage pipe-in">
+                <div class="pipe-label">Incoming</div>
+                <div class="pipe-count" id="pipeIn">0</div>
+                <div class="pipe-bar-wrap"><div class="pipe-bar" id="pipeBarIn" style="width:0%"></div></div>
+                <div class="pipe-rate">Cap: 200K</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-stage pipe-s1">
+                <div class="pipe-label">Stage 1</div>
+                <div class="pipe-count" id="pipeS1">0</div>
+                <div class="pipe-bar-wrap"><div class="pipe-bar bar-s1" id="pipeBarS1" style="width:0%"></div></div>
+                <div class="pipe-rate">500/s</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-stage pipe-s2">
+                <div class="pipe-label">Stage 2</div>
+                <div class="pipe-count" id="pipeS2">0</div>
+                <div class="pipe-bar-wrap"><div class="pipe-bar bar-s2" id="pipeBarS2" style="width:0%"></div></div>
+                <div class="pipe-rate">300/s</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-stage pipe-s3">
+                <div class="pipe-label">Stage 3</div>
+                <div class="pipe-count" id="pipeS3">0</div>
+                <div class="pipe-bar-wrap"><div class="pipe-bar bar-s3" id="pipeBarS3" style="width:0%"></div></div>
+                <div class="pipe-rate">100/s</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-stage pipe-book">
+                <div class="pipe-label">Booking</div>
+                <div class="pipe-count" id="pipeBook">0</div>
+                <div class="pipe-bar-wrap"><div class="pipe-bar bar-book" id="pipeBarBook" style="width:0%"></div></div>
+                <div class="pipe-rate">Engine</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="throughput-card">
+            <div class="card-title">Stage Throughput</div>
+            <canvas id="throughputChart" height="180"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           QUEUE STAGES SECTION
+           ══════════════════════════════════════════════════ -->
+      <section class="section" id="sectionQueues">
+        <div class="stages-grid">
+
+          <div class="stage-detail-card">
+            <div class="sd-header stage-incoming">
+              <div class="sd-icon">📥</div>
+              <div class="sd-info">
+                <div class="sd-name">Incoming Buffer</div>
+                <div class="sd-sub">Raw arrival topic</div>
+              </div>
+              <div class="sd-count" id="sdIncoming">0</div>
+            </div>
+            <div class="sd-meta">
+              <div class="sd-meta-item"><span>Capacity</span><strong>200,000</strong></div>
+              <div class="sd-meta-item"><span>Total In</span><strong id="sdTotalIn">0</strong></div>
+              <div class="sd-meta-item"><span>Rate</span><strong>Unlimited</strong></div>
+            </div>
+            <div class="sd-fill-bar"><div class="sd-fill" id="fillIn" style="width:0%"></div></div>
+          </div>
+
+          <div class="stage-arrow-card">→</div>
+
+          <div class="stage-detail-card">
+            <div class="sd-header stage-s1">
+              <div class="sd-icon">🔵</div>
+              <div class="sd-info">
+                <div class="sd-name">Stage 1</div>
+                <div class="sd-sub">Traffic Buffer</div>
+              </div>
+              <div class="sd-count" id="sdS1">0</div>
+            </div>
+            <div class="sd-meta">
+              <div class="sd-meta-item"><span>Capacity</span><strong>100,000</strong></div>
+              <div class="sd-meta-item"><span>Processed</span><strong id="sdS1Proc">0</strong></div>
+              <div class="sd-meta-item"><span>Rate</span><strong>500/s</strong></div>
+            </div>
+            <div class="sd-fill-bar"><div class="sd-fill fill-s1" id="fillS1" style="width:0%"></div></div>
+          </div>
+
+          <div class="stage-arrow-card">→</div>
+
+          <div class="stage-detail-card">
+            <div class="sd-header stage-s2">
+              <div class="sd-icon">🟡</div>
+              <div class="sd-info">
+                <div class="sd-name">Stage 2</div>
+                <div class="sd-sub">Validation Room</div>
+              </div>
+              <div class="sd-count" id="sdS2">0</div>
+            </div>
+            <div class="sd-meta">
+              <div class="sd-meta-item"><span>Capacity</span><strong>50,000</strong></div>
+              <div class="sd-meta-item"><span>Processed</span><strong id="sdS2Proc">0</strong></div>
+              <div class="sd-meta-item"><span>Rate</span><strong>300/s</strong></div>
+            </div>
+            <div class="sd-fill-bar"><div class="sd-fill fill-s2" id="fillS2" style="width:0%"></div></div>
+          </div>
+
+          <div class="stage-arrow-card">→</div>
+
+          <div class="stage-detail-card">
+            <div class="sd-header stage-s3">
+              <div class="sd-icon">🟠</div>
+              <div class="sd-info">
+                <div class="sd-name">Stage 3</div>
+                <div class="sd-sub">Pre-Booking Room</div>
+              </div>
+              <div class="sd-count" id="sdS3">0</div>
+            </div>
+            <div class="sd-meta">
+              <div class="sd-meta-item"><span>Capacity</span><strong>20,000</strong></div>
+              <div class="sd-meta-item"><span>Processed</span><strong id="sdS3Proc">0</strong></div>
+              <div class="sd-meta-item"><span>Rate</span><strong>100/s</strong></div>
+            </div>
+            <div class="sd-fill-bar"><div class="sd-fill fill-s3" id="fillS3" style="width:0%"></div></div>
+          </div>
+
+          <div class="stage-arrow-card">→</div>
+
+          <div class="stage-detail-card">
+            <div class="sd-header stage-book">
+              <div class="sd-icon">🎟️</div>
+              <div class="sd-info">
+                <div class="sd-name">Booking Engine</div>
+                <div class="sd-sub">Final allocation</div>
+              </div>
+              <div class="sd-count green" id="sdBooked">0</div>
+            </div>
+            <div class="sd-meta">
+              <div class="sd-meta-item"><span>Total Tickets</span><strong>1,000</strong></div>
+              <div class="sd-meta-item"><span>Issued</span><strong id="sdIssued">0</strong></div>
+              <div class="sd-meta-item"><span>Remaining</span><strong id="sdRemaining">1,000</strong></div>
+            </div>
+            <div class="sd-fill-bar">
+              <div class="sd-fill fill-book" id="fillBook" style="width:0%"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- FIFO Fairness Card -->
+        <div class="fairness-card">
+          <div class="card-title">🔒 FIFO Fairness Guarantee</div>
+          <div class="fairness-items">
+            <div class="fairness-item ok"><span class="fi-icon">✅</span> Strict arrival-order allocation — no queue jumping</div>
+            <div class="fairness-item ok"><span class="fi-icon">✅</span> Atomic asyncio.Lock on ticket counter — zero overselling</div>
+            <div class="fairness-item ok"><span class="fi-icon">✅</span> Deque-backed FIFO queues — O(1) enqueue &amp; dequeue</div>
+            <div class="fairness-item ok"><span class="fi-icon">✅</span> Session deduplication — one position per user/session</div>
+            <div class="fairness-item ok"><span class="fi-icon">✅</span> Async rate limiting per stage — controlled throughput</div>
+            <div class="fairness-item ok"><span class="fi-icon">✅</span> No VIP, no bias, no prioritization logic whatsoever</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           LIVE BOOKINGS SECTION
+           ══════════════════════════════════════════════════ -->
+      <section class="section" id="sectionBookings">
+        <div class="bookings-header-row">
+          <div class="booking-stat-mini">
+            <div class="bsm-val" id="bmIssued">0</div>
+            <div class="bsm-lbl">Tickets Issued</div>
+          </div>
+          <div class="booking-stat-mini">
+            <div class="bsm-val" id="bmRemaining">1,000</div>
+            <div class="bsm-lbl">Remaining</div>
+          </div>
+          <div class="booking-stat-mini">
+            <div class="bsm-val" id="bmArrivals">0</div>
+            <div class="bsm-lbl">Total Arrivals</div>
+          </div>
+          <div class="booking-stat-mini">
+            <div class="bsm-val" id="bmSoldOut">—</div>
+            <div class="bsm-lbl">Sold Out At</div>
+          </div>
+        </div>
+
+        <div class="booking-table-wrap">
+          <div class="table-header">
+            <div class="table-title">Recent Bookings <span class="table-subtitle">(FIFO order — live updating)</span></div>
+            <button class="ctrl-btn sm" onclick="fetchBookings()">↻ Refresh</button>
+          </div>
+          <table class="booking-table" id="bookingTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ticket No.</th>
+                <th>User ID</th>
+                <th>Arrival Position</th>
+                <th>Status</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="bookingTableBody">
+              <tr><td colspan="6" class="table-empty">No bookings yet — run the simulator to start!</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           SIMULATOR SECTION
+           ══════════════════════════════════════════════════ -->
+      <section class="section" id="sectionSimulator">
+        <div class="sim-layout">
+
+          <div class="sim-config-card">
+            <div class="card-title">🚀 Load Simulator Controls</div>
+            <p class="sim-desc">
+              Simulate a real-world traffic spike — thousands of users clicking
+              "Book Now" at the exact same moment. The FIFO engine processes
+              them in strict arrival order with no bias.
+            </p>
+
+            <div class="sim-fields">
+              <div class="field-group">
+                <label class="field-label" for="simCount">Number of Virtual Users</label>
+                <div class="field-row">
+                  <input type="range" id="simRange" min="100" max="100000" step="100" value="50000"
+                    oninput="syncSimCount(this.value)" class="range-input" />
+                  <input type="number" id="simCount" min="100" max="100000" value="50000"
+                    oninput="syncSimRange(this.value)" class="num-input" />
+                </div>
+                <div class="field-hint">50,000 = full stress test scenario</div>
+              </div>
+
+              <div class="sim-presets">
+                <span class="preset-label">Quick Presets:</span>
+                <button class="preset-btn" onclick="setSimCount(1000)">1K</button>
+                <button class="preset-btn" onclick="setSimCount(5000)">5K</button>
+                <button class="preset-btn" onclick="setSimCount(10000)">10K</button>
+                <button class="preset-btn" onclick="setSimCount(25000)">25K</button>
+                <button class="preset-btn accent" onclick="setSimCount(50000)">50K ⚡</button>
+              </div>
+
+              <div class="sim-btn-row">
+                <button class="sim-start-btn" id="btnSimStart" onclick="startSimulation()">
+                  <span class="sim-btn-icon">▶</span>
+                  <span id="simBtnLabel">Launch Simulation</span>
+                </button>
+                <button class="ctrl-btn danger" onclick="resetSystem()">⟳ Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-log-card">
+            <div class="log-header">
+              <div class="card-title">📡 Simulation Log</div>
+              <button class="ctrl-btn sm" onclick="clearLog()">Clear</button>
+            </div>
+            <div class="sim-log" id="simLog">
+              <div class="log-placeholder">Launch a simulation to see live events here…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Architecture Diagram -->
+        <div class="arch-card">
+          <div class="card-title">🏗️ System Architecture</div>
+          <div class="arch-diagram">
+            <div class="arch-node arch-users">
+              <div class="arch-icon">👥</div>
+              <div class="arch-name">50,000+ Users</div>
+              <div class="arch-detail">HTTP POST /api/join</div>
+            </div>
+            <div class="arch-arrow-v">↓</div>
+            <div class="arch-node arch-kafka">
+              <div class="arch-icon">📨</div>
+              <div class="arch-name">Incoming Topic</div>
+              <div class="arch-detail">KafkaTopicSimulator (asyncio deque)</div>
+            </div>
+            <div class="arch-stages-row">
+              <div class="arch-arrow-h">→</div>
+              <div class="arch-node arch-s1">
+                <div class="arch-icon">🔵</div>
+                <div class="arch-name">Stage 1</div>
+                <div class="arch-detail">500/s throughput</div>
+              </div>
+              <div class="arch-arrow-h">→</div>
+              <div class="arch-node arch-s2">
+                <div class="arch-icon">🟡</div>
+                <div class="arch-name">Stage 2</div>
+                <div class="arch-detail">300/s throughput</div>
+              </div>
+              <div class="arch-arrow-h">→</div>
+              <div class="arch-node arch-s3">
+                <div class="arch-icon">🟠</div>
+                <div class="arch-name">Stage 3</div>
+                <div class="arch-detail">100/s throughput</div>
+              </div>
+              <div class="arch-arrow-h">→</div>
+              <div class="arch-node arch-engine">
+                <div class="arch-icon">⚙️</div>
+                <div class="arch-name">Booking Engine</div>
+                <div class="arch-detail">asyncio.Lock — atomic</div>
+              </div>
+            </div>
+            <div class="arch-ws-row">
+              <div class="arch-node arch-ws">
+                <div class="arch-icon">🔌</div>
+                <div class="arch-name">WebSocket Hub</div>
+                <div class="arch-detail">Real-time push to users + admin</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div><!-- end content -->
+  </div><!-- end main-wrap -->
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/admin/dashboard.js?v=3"></script>
+</body>
+</html>

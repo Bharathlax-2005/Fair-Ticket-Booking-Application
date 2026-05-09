@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golden Pass — Book Your Ticket | TechSummit 2026</title>
+  <meta name="description"
+    content="Book your Golden Pass for the Global Technology Summit 2026. Fair, FIFO-based ticket booking with real-time queue tracking. First come, first served." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Animated Background -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Floating particles -->
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <span class="logo-text">BK's<span class="logo-year">Booking</span></span>
+      </div>
+      <div class="header-badge" id="headerBadge">
+        <span class="badge-dot"></span>
+        <span class="badge-text">1,000 GOLDEN PASSES</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ═══════════════ LANDING VIEW ═══════════════ -->
+    <section class="view" id="viewLanding">
+      <div class="hero-section">
+        <div class="event-chip">
+          <span class="chip-icon">🌍</span>
+          BK's Booking
+        </div>
+        <h1 class="hero-title">
+          Secure Your<br />
+          <span class="gradient-text">Golden Pass</span>
+        </h1>
+        <p class="hero-subtitle">
+          Join 50,000+ attendees competing for <strong>1,000 exclusive tickets</strong>.<br />
+          Strictly first-come, first-served. No bots. No bias. Pure FIFO.
+        </p>
+
+        <!-- Live stats strip -->
+        <div class="ticket-strip">
+          <div class="strip-item">
+            <span class="strip-value" id="stripTickets">1,000</span>
+            <span class="strip-label">Tickets Available</span>
+          </div>
+          <div class="strip-divider"></div>
+          <div class="strip-item">
+            <span class="strip-value" id="stripQueue">—</span>
+            <span class="strip-label">In Queue Now</span>
+          </div>
+          <div class="strip-divider"></div>
+          <div class="strip-item">
+            <span class="strip-value">3</span>
+            <span class="strip-label">Queue Stages</span>
+          </div>
+        </div>
+
+        <!-- CTA -->
+        <button class="btn-book" id="btnBook" onclick="joinQueue()">
+          <span class="btn-icon">🎫</span>
+          <span class="btn-label">Book Now — It's Free</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <p class="btn-note">Clicking joins the FIFO queue — your position is locked immediately</p>
+
+        <!-- How it works -->
+        <div class="how-it-works">
+          <h2 class="how-title">How The Queue Works</h2>
+          <div class="stages-flow">
+            <div class="stage-node node-you">
+              <div class="node-icon">👤</div>
+              <div class="node-label">You Arrive</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="stage-node node-s1">
+              <div class="node-icon">🔵</div>
+              <div class="node-label">Stage 1<br /><small>Traffic Buffer</small></div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="stage-node node-s2">
+              <div class="node-icon">🟡</div>
+              <div class="node-label">Stage 2<br /><small>Validation Room</small></div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="stage-node node-s3">
+              <div class="node-icon">🟠</div>
+              <div class="node-label">Stage 3<br /><small>Pre-Booking</small></div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="stage-node node-book">
+              <div class="node-icon">🎟️</div>
+              <div class="node-label">Booking<br /><small>Engine</small></div>
+            </div>
+          </div>
+          <p class="how-note">Each stage has a controlled throughput rate to protect server stability.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ QUEUE VIEW ═══════════════ -->
+    <section class="view hidden" id="viewQueue">
+      <div class="queue-container">
+
+        <!-- Queue Header -->
+        <div class="queue-header">
+          <div class="queue-badge">
+            <div class="pulse-ring"></div>
+            <span>LIVE QUEUE</span>
+          </div>
+          <h2 class="queue-title">You're In The Queue</h2>
+          <p class="queue-id" id="queueUserId">User ID: —</p>
+        </div>
+
+        <!-- Stage Progress -->
+        <div class="stage-progress-bar">
+          <div class="progress-step active" id="step1">
+            <div class="step-circle">1</div>
+            <div class="step-label">Traffic Buffer</div>
+          </div>
+          <div class="progress-line" id="line12"></div>
+          <div class="progress-step" id="step2">
+            <div class="step-circle">2</div>
+            <div class="step-label">Validation</div>
+          </div>
+          <div class="progress-line" id="line23"></div>
+          <div class="progress-step" id="step3">
+            <div class="step-circle">3</div>
+            <div class="step-label">Pre-Booking</div>
+          </div>
+          <div class="progress-line" id="line3b"></div>
+          <div class="progress-step" id="stepBook">
+            <div class="step-circle">🎫</div>
+            <div class="step-label">Booking</div>
+          </div>
+        </div>
+
+        <!-- Main Status Card -->
+        <div class="status-card" id="statusCard">
+          <div class="status-stage-label" id="statusStageLabel">Stage 1 — Traffic Buffer</div>
+          <div class="status-position-wrap">
+            <div class="status-position" id="statusPosition">—</div>
+            <div class="status-position-sub">Your Position in Queue</div>
+          </div>
+          <div class="status-meta-row">
+            <div class="meta-item">
+              <div class="meta-value" id="metaGlobal">—</div>
+              <div class="meta-label">Global Arrival #</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-value" id="metaWait">0s</div>
+              <div class="meta-label">Time Waiting</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-value" id="metaTickets">—</div>
+              <div class="meta-label">Tickets Left</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Booking Feed -->
+        <div class="live-feed-wrap">
+          <div class="live-feed-header">
+            <div class="live-dot"></div>
+            <span>Live Booking Feed</span>
+          </div>
+          <div class="live-feed" id="liveFeed">
+            <div class="feed-placeholder">Waiting for booking activity…</div>
+          </div>
+        </div>
+
+        <!-- Connection Status -->
+        <div class="conn-status" id="connStatus">
+          <span class="conn-dot connected"></span>
+          <span id="connText">Connected — receiving live updates</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══════════════ SUCCESS VIEW ═══════════════ -->
+    <section class="view hidden" id="viewSuccess">
+      <div class="result-container success-container">
+        <div class="confetti-burst" id="confettiBurst" aria-hidden="true"></div>
+        <div class="result-icon success-icon">🎉</div>
+        <h2 class="result-title">Congratulations!</h2>
+        <p class="result-subtitle">You've secured your Golden Pass</p>
+        <div class="ticket-card">
+          <div class="ticket-header">
+            <div class="ticket-logo">⚡</div>
+            <div class="ticket-event">TechSummit 2026 — Golden Pass</div>
+          </div>
+          <div class="ticket-body">
+            <div class="ticket-field">
+              <span class="field-label">Ticket Number</span>
+              <span class="field-value gold" id="ticketNumber">#—</span>
+            </div>
+            <div class="ticket-field">
+              <span class="field-label">User ID</span>
+              <span class="field-value" id="ticketUserId">—</span>
+            </div>
+            <div class="ticket-field">
+              <span class="field-label">Queue Position</span>
+              <span class="field-value" id="ticketPosition">—</span>
+            </div>
+            <div class="ticket-field">
+              <span class="field-label">Status</span>
+              <span class="field-value green">✓ CONFIRMED</span>
+            </div>
+          </div>
+          <div class="ticket-barcode" aria-hidden="true">
+            <div class="barcode-lines"></div>
+          </div>
+        </div>
+        <button class="btn-secondary" onclick="resetAndGoHome()">Book Another Session →</button>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SOLD OUT VIEW ═══════════════ -->
+    <section class="view hidden" id="viewSoldOut">
+      <div class="result-container soldout-container">
+        <div class="result-icon soldout-icon">😔</div>
+        <h2 class="result-title">Sold Out</h2>
+        <p class="result-subtitle">All 1,000 Golden Passes have been claimed</p>
+        <div class="soldout-card">
+          <div class="soldout-stat">
+            <div class="stat-val" id="soGlobalPos">—</div>
+            <div class="stat-lbl">Your Arrival Position</div>
+          </div>
+          <div class="soldout-stat">
+            <div class="stat-val">1,000</div>
+            <div class="stat-lbl">Tickets Available</div>
+          </div>
+          <div class="soldout-stat">
+            <div class="stat-val" id="soWait">—</div>
+            <div class="stat-lbl">Time You Waited</div>
+          </div>
+        </div>
+        <p class="soldout-note">
+          The queue was strictly fair — tickets went to the first 1,000 arrivals.
+          <br />Better luck next time! 🤞
+        </p>
+        <button class="btn-secondary" onclick="resetAndGoHome()">← Try Again (New Queue)</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
